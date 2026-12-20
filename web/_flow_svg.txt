@@ -1,0 +1,101 @@
+<svg viewBox="0 0 1120 960" class="fsvg" id="flowSvg" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <marker id="fa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b93a8"/></marker>
+  <marker id="fw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d99a3a"/></marker>
+</defs>
+<g class="fnode" data-id="user">
+<rect x="410" y="16" width="300" height="44" rx="10" class="n-user"/>
+<text x="560" y="44" class="t-c">用户：客户反馈</text>
+</g>
+<g class="fnode" data-id="loop">
+<rect x="390" y="92" width="340" height="54" rx="10" class="n"/>
+<text x="560" y="116" class="t-c">Loop（pi runAgentLoop）</text>
+<text x="406" y="136" class="t-s t-left">一轮 = 一次模型请求 + 它发起的工具调用</text>
+</g>
+<g class="fnode" data-id="gw">
+<rect x="390" y="178" width="340" height="54" rx="10" class="n"/>
+<text x="560" y="202" class="t-c">网关：一次模型调用（Day1）</text>
+<text x="406" y="222" class="t-s t-left">鉴权 · 限流 · 选路 · 重拼 · 重试 · 记账</text>
+</g>
+<g class="fnode" data-id="tc">
+<rect x="410" y="262" width="300" height="44" rx="10" class="n-d"/>
+<text x="560" y="290" class="t-c">模型返回 tool_calls</text>
+</g>
+<g class="fnode" data-id="gate">
+<rect x="390" y="336" width="340" height="64" rx="10" class="n"/>
+<text x="560" y="360" class="t-c">beforeToolCall：两道闸（Day4）</text>
+<text x="406" y="380" class="t-s t-left">闸1 策略：read 放行 / write 转审批 / plan 拒写</text>
+<text x="406" y="399" class="t-s t-left">闸2 预算：轮数→工具→重复→token→花费→时长</text>
+</g>
+<g class="fnode" data-id="log">
+<rect x="90" y="440" width="420" height="100" rx="10" class="n"/>
+<text x="300" y="466" class="t-c">Day2 · log_search</text>
+<text x="106" y="490" class="t-s t-left">入参 from/to · code · level · trace_id · keyword · limit/offset</text>
+<text x="106" y="510" class="t-s t-left">先收窄：时间窗 + 错误码（session 49 条 → SESSION_EXPIRED 37 条）</text>
+<text x="106" y="530" class="t-s t-left">出参 摘要 + 带行号原文 + next_offset；手机号/token 脱敏</text>
+</g>
+<g class="fnode" data-id="code">
+<rect x="90" y="552" width="420" height="100" rx="10" class="n"/>
+<text x="300" y="578" class="t-c">Day3 · code_search / code_read</text>
+<text x="106" y="602" class="t-s t-left">pattern → symbol + kind(def|call|test) → glob / context 收窄</text>
+<text x="106" y="622" class="t-s t-left">mode=block 按缩进取整段（3 万行取一个函数：20 行 vs 261 行）</text>
+<text x="106" y="642" class="t-s t-left">每处带 revision；路径越界 PATH_ESCAPE</text>
+</g>
+<g class="fnode" data-id="wiki">
+<rect x="90" y="664" width="420" height="100" rx="10" class="n"/>
+<text x="300" y="690" class="t-c">wiki_lookup · 业务场景层（Day7）</text>
+<text x="106" y="714" class="t-s t-left">query → BM25 场景路由（“被踢下线”→ 登录与访问令牌）</text>
+<text x="106" y="734" class="t-s t-left">level=links 入口链路 · deps 波及面 · verify 核验 commit</text>
+<text x="106" y="754" class="t-s t-left">commit ≠ 当前 revision ⇒ STALE 回 code_read；查不到 ⇒ SCENE_NOT_FOUND</text>
+</g>
+<g class="fnode" data-id="write">
+<rect x="640" y="440" width="380" height="52" rx="10" class="n-w"/>
+<text x="830" y="464" class="t-c">写工具：ticket_create（risk=write）</text>
+<text x="656" y="482" class="t-s t-left">模型自己执行不了写操作</text>
+</g>
+<g class="fnode" data-id="appr">
+<rect x="640" y="520" width="380" height="64" rx="10" class="n-w"/>
+<text x="830" y="544" class="t-c">审批单 pending（HITL · Day5）</text>
+<text x="656" y="564" class="t-s t-left">指纹 sha256(工具名+排序参数) · 有效期 · 发起人</text>
+<text x="656" y="583" class="t-s t-left">循环停下 AWAITING_APPROVAL</text>
+</g>
+<g class="fnode" data-id="exec">
+<rect x="640" y="612" width="380" height="64" rx="10" class="n-w"/>
+<text x="830" y="636" class="t-c">服务端执行：claim 原子领取</text>
+<text x="656" y="656" class="t-s t-left">pending → executing → consumed（只执行一次）</text>
+<text x="656" y="675" class="t-s t-left">复核指纹/时效；失败留 executing 不重放</text>
+</g>
+<g class="fnode" data-id="ticket">
+<rect x="640" y="704" width="380" height="48" rx="10" class="n-g"/>
+<text x="830" y="734" class="t-c">工单 tickets.jsonl</text>
+</g>
+<g class="fnode" data-id="concl">
+<rect x="140" y="800" width="340" height="48" rx="10" class="n-g"/>
+<text x="310" y="830" class="t-c">结论：证据清单（带 revision/commit）</text>
+</g>
+<g class="fnode" data-id="eval">
+<rect x="140" y="892" width="340" height="48" rx="10" class="n-x"/>
+<text x="310" y="922" class="t-c">评测闭环（Day6/7）：改前改后各跑一遍</text>
+</g>
+<path d="M560,60 V92" class="e" fill="none" marker-end="url(#fa)"/>
+<path d="M560,146 V178" class="e" fill="none" marker-end="url(#fa)"/>
+<path d="M560,232 V262" class="e" fill="none" marker-end="url(#fa)"/>
+<path d="M560,306 V336" class="e" fill="none" marker-end="url(#fa)"/>
+<path d="M470,400 V420 H56" class="e" fill="none"/>
+<path d="M56,420 V714" class="e" fill="none" marker-end="url(#fa)"/>
+<path d="M56,490 H90" class="e" fill="none" marker-end="url(#fa)"/>
+<path d="M56,602 H90" class="e" fill="none" marker-end="url(#fa)"/>
+<path d="M56,714 H90" class="e" fill="none" marker-end="url(#fa)"/>
+<path d="M700,400 V420 H830 V440" class="ew" fill="none" marker-end="url(#fw)"/>
+<text x="150" y="414" class="t-s">read 放行</text>
+<text x="760" y="414" class="t-s">write</text>
+<path d="M310,764 V800" class="e" fill="none" marker-end="url(#fa)"/>
+<path d="M310,848 V892" class="e" fill="none" marker-end="url(#fa)"/>
+<path d="M830,492 V520" class="ew" fill="none" marker-end="url(#fw)"/>
+<path d="M830,584 V612" class="ew" fill="none" marker-end="url(#fw)"/>
+<path d="M830,676 V704" class="ew" fill="none" marker-end="url(#fw)"/>
+<path d="M510,714 H560 V119 H730" class="e2" fill="none" marker-end="url(#fa)"/>
+<text x="574" y="300" class="t-l" transform="rotate(90 574 300)">结果回模型 → 下一轮</text>
+<path d="M140,916 H24 V119 H390" class="e2" fill="none" marker-end="url(#fa)"/>
+<text x="14" y="520" class="t-l" transform="rotate(-90 14 520)">改提示词/工具后回归重跑</text>
+</svg>

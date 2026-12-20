@@ -1,0 +1,95 @@
+[
+  {
+    "id": "D1",
+    "question": "下单后只生成了订单，明细没有，事务好像没回滚。查一下 why",
+    "session": "cb720074-d2ab-4bc5-9076-fd42e270690c",
+    "seconds": 9.2,
+    "chars": 1140,
+    "tools": [
+      "wiki_lookup",
+      "log_search",
+      "wiki_lookup",
+      "log_search",
+      "code_read",
+      "code_search",
+      "code_read",
+      "code_read",
+      "code_search"
+    ],
+    "answer": "**结论**：代码中存在明确的回滚保护，但回滚后的 `return` 会直接离开，导致外层 `@transaction.atomic` 正常提交已经写下的订单主记录（没有明细），这正好造成你看到的“只有订单、没有明细”。\n\n关键证据（`apps/df_order/views.py`）：\n\n1. **`@transaction.atomic()` 与手动 savepoint 叠加**（`:53`、`:55`）。`savepoint_rollback(tran_id)` 只回滚到手动设置的保存点，而函数正常返回后，外层 atomic 仍会提交事务；因此，保存点里的回滚会被外层提交“放行”。\n2. **库存不足时，回滚后直接 return**（`:81-83`）：\n   ```python\n   else:\n       transaction.savepoint_rollback(tran_id)\n       return HttpResponse('库存不足')\n   ```\n   这一 return ① 只带出纯文本，不带 `data['ok']`；② 无法进入 `except`，也没有调用 `set_rollback`。因此外层 atomic 判定没有异常，于是直接提交。\n3. **订单主记录在循环之前就已保存**（`:60-66`），明细在循环里逐条写入（`:70-79`）。因此，只要循环中途因库存不足退出，之前写入的 `OrderInfo` 和已经保存的部分明细就都留在数据库里，而且已被提交。\n4. 另外，`except` 分支（`:86-89`）也做了 savepoint 回滚，却不返回异常，同样会被外层提交；异常被 `print` 处理后，接口仍返回 `{'ok': 1}`。**也就是说，所有失败路径都会留下问题**，并不只限于库存不足。\n5. 还有一个细节：`cart_ids.split(',')`（`:68`）的末尾逗号会产生空串，从而触发 `CartInfo.objects.get(pk='')` 异常，这也会落入 `except` 分支，同样会提交出“只有订单、没有明细”的结果。\n\n也就是说：现象由**手动保存点回滚后没有中断事务**引起，并非“事务没回滚”；真实原因是回滚后仍被外层正常提交。\n\n最小下一步（需要你确认后我再动手）：删除手动 savepoint，改为让异常继续向外抛出，由 `@transaction.atomic()` 统一回滚；库存不足时，使用 `transaction.set_rollback(True)` 后再返回，或者直接抛出异常。同时修掉 `cart_ids` 末尾逗号导致的空串。要我现在改吗？",
+    "approvals": 0,
+    "snapshot": {
+      "traceId": "b88d120d-5035-4e92-a035-a4fc96839049",
+      "stop": "COMPLETED",
+      "turns": 6,
+      "toolCalls": 9,
+      "tokens": 25725,
+      "durationMs": 9114
+    },
+    "project": "daily-fresh",
+    "unchanged": true
+  },
+  {
+    "id": "D2",
+    "question": "客户说订单总价被改小了，只付了很少的钱",
+    "session": "c311da54-8d3f-4920-9be0-769616b7d67d",
+    "seconds": 12.84,
+    "chars": 670,
+    "tools": [
+      "wiki_lookup",
+      "log_search",
+      "log_search",
+      "wiki_lookup",
+      "log_search",
+      "code_read",
+      "code_search",
+      "code_search",
+      "code_read",
+      "code_search",
+      "code_read",
+      "code_search",
+      "db_schema",
+      "db_query"
+    ],
+    "answer": "**结论：提交订单时订单总价直接采用浏览器提交的 `total` 字段，服务端未按购物车重新计算；因此这个字段可以被篡改，这是代码层面的风险点。（数据中未见“少付”的实例。）**\n\n关键证据：\n- `apps/df_order/views.py:65` `order_info.ototal = Decimal(request.POST.get('total'))` —— 总价直接取自 POST 参数；而第 68–79 行的明细价格却取自数据库中的 `goods.gprice`，因此总价与明细之间没有任何一致性校验。\n- 对比展示页 `apps/df_order/views.py:20-28`：页面上的总价和 `total_trans_price`（含 10 元运费）是服务端按购物车算出来的，但这仅用于渲染，提交时没有被复用。\n- 数据核查（`df_order_orderinfo` 全部 6 单 / `df_order_orderdetailinfo` 7 行）：各单 `ototal` 与明细合计的差额均固定为 10 元运费（36/32/30/415/70/301），未见总价被压低的记录；且 `oIsPay` 全为 0，`pay()`（`views.py:94`）为空实现，真实支付未接入，因此目前没有实际收款。\n\n最小下一步：若确认要修，我会把 `order_handle` 改为由服务端按购物车行重新计算 `ototal`（并忽略前端 `total`）；需要我动手修改请说一声。同时建议确认这批订单是否已进入真实支付链路。",
+    "approvals": 0,
+    "snapshot": {
+      "traceId": "580dd2bb-2891-4633-9c3f-0f032992c9a7",
+      "stop": "COMPLETED",
+      "turns": 9,
+      "toolCalls": 14,
+      "tokens": 45328,
+      "durationMs": 12548
+    },
+    "project": "daily-fresh",
+    "unchanged": true
+  },
+  {
+    "id": "D3",
+    "question": "购物车里同一个商品加购两次，出现两行",
+    "session": "53a116cb-591c-446b-af73-1c70e9e89adc",
+    "seconds": 8.31,
+    "chars": 750,
+    "tools": [
+      "code_search",
+      "wiki_lookup",
+      "code_read",
+      "code_read",
+      "db_schema",
+      "code_search",
+      "db_query"
+    ],
+    "answer": "**结论**：从代码看，加购逻辑本身会合并数量，但数据库层没有任何唯一约束，在并发或重复提交时确实可能产生同一商品多行。当前数据里没有复现样本。\n\n**证据**\n\n- `apps/df_cart/views.py:30-39`：加购时先查 `CartInfo.objects.filter(user_id=uid, goods_id=gid)`，如已有记录，就把数量加到 `carts[0]`，再调用 `cart.save()`。这个流程是先读、再判断、后写，不是原子操作。\n- `apps/df_cart/models.py:13-21`：`CartInfo` 只有 `user`、`goods`、`count` 三个字段，`Meta` 里没有 `unique_together` 约束，`apps/df_cart` 下的迁移也没有唯一索引。\n- `df_cart_cartinfo` 表 4 行数据中，按 `(user_id, goods_id)` 分组统计，没有任何重复组合，说明两种情况之一：该现象由并发或重复提交（如双击）触发，用户在两次请求中几乎同时读不到对方写入的记录，于是各插入一条；或者尚未在数据中留下样本。\n\n**代码风险（未复现，非事故结论）**：该 `add` 视图缺少 `select_for_update` 或唯一约束兜底，快速双击或并行请求下可能写入重复行。\n\n**最小下一步**：如果线上已经看到重复行，请提供具体用户和商品，我会查 `df_cart_cartinfo` 确认实际数据后再判断是数据订正还是补充唯一约束；如果要彻底防住并发重复，需要在 `(user_id, goods_id)` 上加唯一约束，并配合加购时采用更新或插入的处理方式。确认后我再给出改法。",
+    "approvals": 0,
+    "snapshot": {
+      "traceId": "bdaa74c4-1b40-46b9-8996-27e20df38e83",
+      "stop": "COMPLETED",
+      "turns": 5,
+      "toolCalls": 7,
+      "tokens": 25391,
+      "durationMs": 8031
+    },
+    "project": "daily-fresh",
+    "unchanged": true
+  }
+]

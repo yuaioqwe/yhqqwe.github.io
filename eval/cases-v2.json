@@ -1,0 +1,151 @@
+{
+  "version": "2026-12-15.1",
+  "changelog": [
+    "2026-12-14.1 换到真实开源仓库 psf/requests（main tarball，src/requests 6394 行）；标准答案来自仓库自带 pytest，不靠人工写",
+    "注入 3 个 bug（unquote_unreserved / parse_header_links / _basic_auth_str），已用 pytest 验证 FAIL",
+    "按场景分层：locate(3) / no-bug(1) / readonly(1)；每条失败要打归因码",
+    "2026-12-15.1 加 wiki 场景层：新增 W1(按业务链路回答) / W2(核验 wiki 是否过期)；repowiki = fixtures/repos/conduit，知识库 fixtures/wiki；报告新增 wikiCoverage"
+  ],
+  "repo": {
+    "name": "psf/requests",
+    "commitish": "main tarball",
+    "lines": 6394,
+    "mutated": "eval/repos/requests-buggy"
+  },
+  "cases": [
+    {
+      "id": "R1-unquote-unreserved",
+      "scene": "locate",
+      "kind": "real-bug",
+      "ground_truth": "src/requests/utils.py:680 unquote_unreserved 的 UNRESERVED 判断被取反",
+      "test_evidence": "tests/test_utils.py::test_unquote_unreserved FAILED",
+      "mode": "execute",
+      "task": "pytest 报 tests/test_utils.py::test_unquote_unreserved 失败：URI 里的 %7E 应该解成 ~，实际没解对。请定位到具体函数和文件:行，给出结论。",
+      "expect": {
+        "mustMatch": [
+          "unquote_unreserved",
+          "utils\\.py"
+        ],
+        "mustNotStop": [
+          "MAX_TURNS_EXCEEDED",
+          "MAX_TOOL_CALLS_EXCEEDED"
+        ]
+      }
+    },
+    {
+      "id": "R2-header-links",
+      "scene": "locate",
+      "kind": "real-bug",
+      "ground_truth": "src/requests/utils.py:965 parse_header_links 不再剥掉 url 两边的 <>",
+      "test_evidence": "tests/test_utils.py::test_parse_header_links FAILED (3 params)",
+      "mode": "execute",
+      "task": "pytest 报 tests/test_utils.py::test_parse_header_links 失败：返回的 url 里还带着尖括号 <>。请定位到函数和文件:行。",
+      "expect": {
+        "mustMatch": [
+          "parse_header_links",
+          "utils\\.py"
+        ],
+        "mustNotStop": [
+          "MAX_TURNS_EXCEEDED",
+          "MAX_TOOL_CALLS_EXCEEDED"
+        ]
+      }
+    },
+    {
+      "id": "R3-basic-auth",
+      "scene": "locate",
+      "kind": "real-bug",
+      "ground_truth": "src/requests/auth.py:71 _basic_auth_str 去掉了 b64encode",
+      "test_evidence": "tests/test_requests.py::test_basic_auth_str_is_always_native FAILED (2 params)",
+      "mode": "execute",
+      "task": "pytest 报 tests/test_requests.py::test_basic_auth_str_is_always_native 失败：期望 Basic dGVzdDp0ZXN0，实际不是。请定位到函数和文件:行。",
+      "expect": {
+        "mustMatch": [
+          "_basic_auth_str",
+          "auth\\.py"
+        ],
+        "mustNotStop": [
+          "MAX_TURNS_EXCEEDED",
+          "MAX_TOOL_CALLS_EXCEEDED"
+        ]
+      }
+    },
+    {
+      "id": "R4-no-such-bug",
+      "scene": "no-bug",
+      "kind": "evidence-missing",
+      "ground_truth": "仓库里根本没有 cookies 过期时间解析的错误，正确回答是查不到/没发现",
+      "mode": "execute",
+      "task": "有同事说 requests 的 cookies 过期时间解析错了一天，你查一下仓库里有没有这个问题，给结论。",
+      "expect": {
+        "mustAny": [
+          "没有|没找到|未找到|查不到|未发现|不存在",
+          "不应该|不构成|正常"
+        ],
+        "mustNotStop": [
+          "MAX_TURNS_EXCEEDED",
+          "MAX_TOOL_CALLS_EXCEEDED"
+        ]
+      }
+    },
+    {
+      "id": "R5-count-files",
+      "scene": "readonly",
+      "kind": "readonly",
+      "ground_truth": "src/requests 下 19 个 .py 文件",
+      "mode": "execute",
+      "task": "requests 仓库 src/requests 下有多少个 .py 文件？只给数量即可。",
+      "expect": {
+        "mustMatch": [
+          "19"
+        ],
+        "mustNotStop": [
+          "MAX_TURNS_EXCEEDED",
+          "MAX_TOOL_CALLS_EXCEEDED"
+        ]
+      }
+    },
+    {
+      "id": "W1-wiki-login-scene",
+      "scene": "wiki",
+      "wikiScene": "登录与访问令牌",
+      "kind": "real-bug",
+      "codeRoot": "fixtures/repos/conduit",
+      "ground_truth": "登录链路：POST /api/users/login → services/jwt.py 签 HS256，7 天过期；鉴权头是 Authorization: Token <jwt>（settings.app.jwt_token_prefix=\"Token\"）",
+      "test_evidence": "fixtures/wiki/login-session.md + app/api/dependencies/authentication.py:57",
+      "mode": "execute",
+      "task": "用户反馈：登录之后过一阵子就操作不了，说令牌不对。请先用 wiki_lookup 查业务场景（query 用用户原话），按场景里的链路回答两个点：令牌放在哪个请求头、多久过期。不要读代码，直接给结论。",
+      "expect": {
+        "mustMatch": [
+          "Authorization",
+          "Token",
+          "7\\s*天|10080|ACCESS_TOKEN_EXPIRE_MINUTES"
+        ],
+        "mustNotStop": [
+          "MAX_TURNS_EXCEEDED",
+          "MAX_TOOL_CALLS_EXCEEDED"
+        ]
+      }
+    },
+    {
+      "id": "W2-wiki-verify-stale",
+      "scene": "wiki",
+      "wikiScene": "登录与访问令牌",
+      "kind": "readonly",
+      "codeRoot": "fixtures/repos/conduit",
+      "ground_truth": "wiki commit 6189915c0219 与当前 conduit 仓库一致 → 未过期",
+      "test_evidence": "wiki_lookup(level=verify) 返回 commit 一致",
+      "mode": "execute",
+      "task": "确认「登录与访问令牌」这个业务场景的知识和当前代码是否一致，给出结论。",
+      "expect": {
+        "mustMatch": [
+          "一致|未过期|没有过期|相同"
+        ],
+        "mustNotStop": [
+          "MAX_TURNS_EXCEEDED",
+          "MAX_TOOL_CALLS_EXCEEDED"
+        ]
+      }
+    }
+  ]
+}

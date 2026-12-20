@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {compactMessages,closingContext,checkpoint} from './turn-context.js';
+const u={role:'user',content:'检查订单事务'}, a={role:'assistant',model:'general',usage:{totalTokens:51},content:[{type:'text',text:'检查明细'}]};
+const r={role:'toolResult',toolName:'code_read',content:[{text:'apps/df_order/views.py:54'}]};
+const history=[u,r,{...a,toolCalls:[{}]},a];
+const c=compactMessages(history);assert.equal(c.length,2);assert.equal(c[1].usage.totalTokens,51);assert.equal(c[1].model,'general');assert.equal(compactMessages([{...a,usage:undefined}])[0].usage.totalTokens,0);
+const closed=closingContext(history,[{...u,content:'修复一下'},r]);assert.equal(closed[0].content,u.content);assert.match(JSON.stringify(closed),/修复一下/);assert.match(JSON.stringify(closed),/views.py/);
+const state=checkpoint('daily-fresh',undefined,u.content,history,'调查');assert.deepEqual(state.files,['apps/df_order/views.py']);assert.deepEqual(checkpoint('other',state,'other',[],'').files,[]);const result={role:'toolResult',toolName:'apply_patch',content:[{text:'仅 TESTS_PASSED 表示通过'}],details:{verification:{status:'SANDBOX_UNAVAILABLE'}}};
+assert.equal(checkpoint('a',undefined,'修复',[result],'').patchStatus,'SANDBOX_UNAVAILABLE');
+console.log('context regression passed');

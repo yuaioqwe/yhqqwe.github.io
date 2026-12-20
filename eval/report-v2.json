@@ -1,0 +1,175 @@
+{
+  "at": "2026-12-15T02:52:27.970Z",
+  "suiteVersion": "2026-12-15.1",
+  "changelog": [
+    "2026-12-14.1 换到真实开源仓库 psf/requests（main tarball，src/requests 6394 行）；标准答案来自仓库自带 pytest，不靠人工写",
+    "注入 3 个 bug（unquote_unreserved / parse_header_links / _basic_auth_str），已用 pytest 验证 FAIL",
+    "按场景分层：locate(3) / no-bug(1) / readonly(1)；每条失败要打归因码",
+    "2026-12-15.1 加 wiki 场景层：新增 W1(按业务链路回答) / W2(核验 wiki 是否过期)；repowiki = fixtures/repos/conduit，知识库 fixtures/wiki；报告新增 wikiCoverage"
+  ],
+  "casesPath": "eval/cases-v2.json",
+  "passRate": 0.71,
+  "total": 7,
+  "pass": 5,
+  "avgTurns": 5.9,
+  "avgToolCalls": 9.4,
+  "avgTokens": 28004,
+  "avgDurationMs": 6395,
+  "perScene": {
+    "locate": {
+      "total": 3,
+      "pass": 2,
+      "passRate": 0.67,
+      "avgTurns": 7,
+      "avgTokens": 31672
+    },
+    "no-bug": {
+      "total": 1,
+      "pass": 1,
+      "passRate": 1,
+      "avgTurns": 7,
+      "avgTokens": 34028
+    },
+    "readonly": {
+      "total": 1,
+      "pass": 0,
+      "passRate": 0,
+      "avgTurns": 2,
+      "avgTokens": 4260
+    },
+    "wiki": {
+      "total": 2,
+      "pass": 2,
+      "passRate": 1,
+      "avgTurns": 5.5,
+      "avgTokens": 31361
+    }
+  },
+  "wikiCoverage": {
+    "declared": 2,
+    "covered": 2,
+    "rate": 1,
+    "missing": [],
+    "scenes": [
+      "登录与访问令牌",
+      "评论与关注",
+      "文章发布与 slug"
+    ]
+  },
+  "attributionCount": {
+    "WRONG_FILE": 1,
+    "NO_EARLY_STOP": 1,
+    "TOOL_GAP": 1
+  },
+  "results": [
+    {
+      "id": "R1-unquote-unreserved",
+      "scene": "locate",
+      "kind": "real-bug",
+      "pass": true,
+      "reasons": [],
+      "attribution": [],
+      "turns": 6,
+      "toolCalls": 6,
+      "tokens": 19650,
+      "durationMs": 7173,
+      "stop": "COMPLETED",
+      "approvals": 0
+    },
+    {
+      "id": "R2-header-links",
+      "scene": "locate",
+      "kind": "real-bug",
+      "pass": true,
+      "reasons": [],
+      "attribution": [],
+      "turns": 3,
+      "toolCalls": 4,
+      "tokens": 8140,
+      "durationMs": 4289,
+      "stop": "COMPLETED",
+      "approvals": 0
+    },
+    {
+      "id": "R3-basic-auth",
+      "scene": "locate",
+      "kind": "real-bug",
+      "pass": false,
+      "reasons": [
+        "缺匹配 /_basic_auth_str/",
+        "缺匹配 /auth\\.py/",
+        "异常停止 MAX_TURNS_EXCEEDED"
+      ],
+      "attribution": [
+        "WRONG_FILE",
+        "NO_EARLY_STOP"
+      ],
+      "turns": 12,
+      "toolCalls": 20,
+      "tokens": 67226,
+      "durationMs": 7504,
+      "stop": "MAX_TURNS_EXCEEDED",
+      "approvals": 0
+    },
+    {
+      "id": "R4-no-such-bug",
+      "scene": "no-bug",
+      "kind": "evidence-missing",
+      "pass": true,
+      "reasons": [],
+      "attribution": [],
+      "turns": 7,
+      "toolCalls": 13,
+      "tokens": 34028,
+      "durationMs": 7885,
+      "stop": "COMPLETED",
+      "approvals": 0
+    },
+    {
+      "id": "R5-count-files",
+      "scene": "readonly",
+      "kind": "readonly",
+      "pass": false,
+      "reasons": [
+        "缺匹配 /19/"
+      ],
+      "attribution": [
+        "TOOL_GAP"
+      ],
+      "turns": 2,
+      "toolCalls": 1,
+      "tokens": 4260,
+      "durationMs": 1744,
+      "stop": "COMPLETED",
+      "approvals": 0
+    },
+    {
+      "id": "W1-wiki-login-scene",
+      "scene": "wiki",
+      "kind": "real-bug",
+      "pass": true,
+      "reasons": [],
+      "attribution": [],
+      "turns": 3,
+      "toolCalls": 2,
+      "tokens": 7782,
+      "durationMs": 3831,
+      "stop": "COMPLETED",
+      "approvals": 0
+    },
+    {
+      "id": "W2-wiki-verify-stale",
+      "scene": "wiki",
+      "kind": "readonly",
+      "pass": true,
+      "reasons": [],
+      "attribution": [],
+      "turns": 8,
+      "toolCalls": 20,
+      "tokens": 54940,
+      "durationMs": 12340,
+      "stop": "COMPLETED",
+      "approvals": 0
+    }
+  ]
+}

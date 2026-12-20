@@ -1,0 +1,52 @@
+"""Trusted static checker. Never import/evaluate the candidate. Reject unfamiliar shapes."""
+import ast, json, sys
+from decimal import Decimal
+from pathlib import Path
+
+def check(source):
+    tree=ast.parse(source)
+    fn,=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='order_handle']
+    block,=[n for n in fn.body if isinstance(n,ast.Try)]
+    body=block.body
+    stop=next(i for i,n in enumerate(body) if isinstance(n,ast.Expr) and ast.unparse(n.value)=='order_info.save()')
+    cases=[([('26',1)],'36'),([('100',2),('91',1)],'301'),([('0.10',3)],'10.30')]
+    def sample(rows):
+        env={};seen=False
+        def expr(x):
+            if isinstance(x,ast.Constant) and type(x.value) in (str,int) and len(str(x.value))<=20:return Decimal(str(x.value))
+            if isinstance(x,ast.Name):return env[x.id]
+            if isinstance(x,ast.Attribute):return env[ast.unparse(x)]
+            if isinstance(x,ast.BinOp) and isinstance(x.op,(ast.Add,ast.Mult)):
+                a,b=expr(x.left),expr(x.right);return a+b if isinstance(x.op,ast.Add) else a*b
+            if isinstance(x,ast.Call) and len(x.args)==1 and not x.keywords:
+                if ast.unparse(x.func) in ('Decimal','str'):return expr(x.args[0])
+                if isinstance(x.func,ast.Attribute) and x.func.attr=='quantize' and expr(x.args[0])==Decimal('0.01'):return expr(x.func.value).quantize(Decimal('0.01'))
+            raise ValueError('unsupported expression')
+        def assign(n):
+            if not isinstance(n,ast.Assign) or len(n.targets)!=1:raise ValueError()
+            k=ast.unparse(n.targets[0]);v=ast.unparse(n.value)
+            if k in ('order_info','now','order_info.oid','order_info.odate','order_info.user_id') or v=='[]':return
+            if k=='cart' and v=='CartInfo.objects.get(pk=cart_id)':return
+            if not isinstance(n.targets[0],ast.Name) and k!='order_info.ototal':raise ValueError()
+            env[k]=expr(n.value)
+        for n in body[:stop]:
+            if isinstance(n,ast.For):
+                if seen or ast.unparse(n.iter)!="cart_ids.split(',')" or ast.unparse(n.target)!='cart_id' or n.orelse:raise ValueError()
+                seen=True
+                for price,count in rows:
+                    env.update({'cart.goods.gprice':Decimal(price),'cart.count':Decimal(count)})
+                    for op in n.body:
+                        if isinstance(op,ast.Expr) and ast.unparse(op.value).endswith('.append(cart)'):continue
+                        if isinstance(op,ast.If) and ast.unparse(op.test)=='not cart_id' and not op.orelse and len(op.body)==1 and isinstance(op.body[0],ast.Continue):continue
+                        assign(op)
+            else:assign(n)
+        if not seen:raise ValueError()
+        return env['order_info.ototal']
+    results=[dict(expected=e,computed=str(v),matches=v==Decimal(e)) for rows,e in cases for v in [sample(rows)]]
+    return dict(scope='static-first-save-formula-only',status='FORMULA_MATCH' if all(r['matches'] for r in results) else 'FORMULA_MISMATCH',cases=results)
+try:
+    with open(sys.argv[1],'rb') as f:raw=f.read(131073)
+    if len(raw)>131072:raise ValueError()
+    result=check(raw.decode('utf-8-sig'))
+except Exception:result=dict(scope='static-first-save-formula-only',status='UNSUPPORTED_FORMULA')
+print(json.dumps(result))

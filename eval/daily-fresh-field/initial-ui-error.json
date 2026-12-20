@@ -1,0 +1,22 @@
+[
+  {
+    "id": "D1",
+    "question": "下单后只生成了订单，明细没有，事务好像没回滚。查一下 why",
+    "session": "61152979-2601-4494-9d77-b9eb09aeb330",
+    "seconds": 0.16,
+    "chars": 45,
+    "tools": [],
+    "answer": "模型调用中断。尚未执行任何工具，无法给出调查结论。请在本会话重试原问题，无需补充业务信息。",
+    "approvals": 0,
+    "snapshot": {
+      "traceId": "342a1622-8c18-42b8-a9cd-10262df3c68c",
+      "stop": "UPSTREAM_ERROR",
+      "turns": 0,
+      "toolCalls": 0,
+      "tokens": 0,
+      "durationMs": 36
+    },
+    "project": "daily-fresh",
+    "unchanged": true
+  }
+]

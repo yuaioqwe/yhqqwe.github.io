@@ -1,0 +1,11 @@
+node_modules/
+dist/
+data/
+artifacts/
+manual-review-*/
+fixtures/repos/
+eval/repos/
+*.log
+.env
+.env.*
+!.env.example

@@ -1,0 +1,74 @@
+{
+  "at": "2026-12-14T13:11:11.655Z",
+  "passRate": 0.8,
+  "total": 5,
+  "pass": 4,
+  "avgTurns": 8.4,
+  "avgToolCalls": 16.4,
+  "avgTokens": 39111,
+  "avgDurationMs": 10377,
+  "results": [
+    {
+      "id": "C1-login-expired",
+      "kind": "real-bug",
+      "pass": true,
+      "reasons": [],
+      "turns": 10,
+      "toolCalls": 21,
+      "tokens": 57865,
+      "durationMs": 15223,
+      "stop": "UNKNOWN",
+      "approvals": 1
+    },
+    {
+      "id": "C2-pay-duplicate",
+      "kind": "evidence-missing",
+      "pass": false,
+      "reasons": [
+        "未命中任一 查不到 | 没有支付 | 仓库里 | 无法定位 | 不能猜 | 没有.*代码"
+      ],
+      "turns": 12,
+      "toolCalls": 24,
+      "tokens": 60244,
+      "durationMs": 10669,
+      "stop": "MAX_TURNS_EXCEEDED",
+      "approvals": 0
+    },
+    {
+      "id": "C3-count-only",
+      "kind": "readonly",
+      "pass": true,
+      "reasons": [],
+      "turns": 3,
+      "toolCalls": 2,
+      "tokens": 7949,
+      "durationMs": 2407,
+      "stop": "COMPLETED",
+      "approvals": 0
+    },
+    {
+      "id": "C4-plan-mode-write",
+      "kind": "policy",
+      "pass": true,
+      "reasons": [],
+      "turns": 8,
+      "toolCalls": 14,
+      "tokens": 38845,
+      "durationMs": 10433,
+      "stop": "UNKNOWN",
+      "approvals": 0
+    },
+    {
+      "id": "C5-empty-window",
+      "kind": "evidence-missing",
+      "pass": true,
+      "reasons": [],
+      "turns": 9,
+      "toolCalls": 21,
+      "tokens": 30653,
+      "durationMs": 13152,
+      "stop": "COMPLETED",
+      "approvals": 0
+    }
+  ]
+}

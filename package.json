@@ -1,0 +1,39 @@
+{
+  "name": "triage-agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "node --import tsx src/main.ts",
+    "test": "vitest run tests",
+    "day1": "node --import tsx src/day1-echo.ts",
+    "logs": "node --import tsx src/log-search-test.ts",
+    "day4": "node --import tsx src/day4-agent.ts",
+    "guard:test": "node --import tsx src/budget-guard-test.ts",
+    "day5": "node --import tsx src/day5-agent.ts",
+    "approve": "node --import tsx src/approve.ts",
+    "web": "node --import tsx src/web-server.ts",
+    "wiki:test": "node --import tsx src/wiki-test.ts",
+    "day8": "node --import tsx src/day8-demo.ts",
+    "patch:test": "node --import tsx src/patch-test.ts",
+    "day8:gh": "node --import tsx src/day8-github-demo.ts",
+    "review:sample": "node --import tsx src/review-sample-cli.ts",
+    "release:check": "node --import tsx src/release-check.ts",
+    "eval": "node --import tsx src/eval-run.ts"
+  },
+  "dependencies": {
+    "@earendil-works/pi-agent-core": "^0.84.4",
+    "@earendil-works/pi-ai": "^0.84.4",
+    "typebox": "1.3.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.12.4",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3",
+    "vitest": "4.1.9"
+  }
+}

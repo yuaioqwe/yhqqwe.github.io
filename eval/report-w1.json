@@ -1,0 +1,55 @@
+{
+  "at": "2026-12-15T02:51:26.206Z",
+  "suiteVersion": "2026-12-15.1",
+  "changelog": [
+    "2026-12-14.1 换到真实开源仓库 psf/requests（main tarball，src/requests 6394 行）；标准答案来自仓库自带 pytest，不靠人工写",
+    "注入 3 个 bug（unquote_unreserved / parse_header_links / _basic_auth_str），已用 pytest 验证 FAIL",
+    "按场景分层：locate(3) / no-bug(1) / readonly(1)；每条失败要打归因码",
+    "2026-12-15.1 加 wiki 场景层：新增 W1(按业务链路回答) / W2(核验 wiki 是否过期)；repowiki = fixtures/repos/conduit，知识库 fixtures/wiki；报告新增 wikiCoverage"
+  ],
+  "casesPath": "eval/cases-v2.json",
+  "passRate": 1,
+  "total": 1,
+  "pass": 1,
+  "avgTurns": 5,
+  "avgToolCalls": 4,
+  "avgTokens": 13656,
+  "avgDurationMs": 5228,
+  "perScene": {
+    "wiki": {
+      "total": 1,
+      "pass": 1,
+      "passRate": 1,
+      "avgTurns": 5,
+      "avgTokens": 13656
+    }
+  },
+  "wikiCoverage": {
+    "declared": 2,
+    "covered": 2,
+    "rate": 1,
+    "missing": [],
+    "scenes": [
+      "登录与访问令牌",
+      "评论与关注",
+      "文章发布与 slug"
+    ]
+  },
+  "attributionCount": {},
+  "results": [
+    {
+      "id": "W1-wiki-login-scene",
+      "scene": "wiki",
+      "kind": "real-bug",
+      "pass": true,
+      "reasons": [],
+      "attribution": [],
+      "turns": 5,
+      "toolCalls": 4,
+      "tokens": 13656,
+      "durationMs": 5228,
+      "stop": "COMPLETED",
+      "approvals": 0
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+[
+  {
+    "id": "D1",
+    "seconds": 0.02,
+    "first": null,
+    "stop": "UPSTREAM_ERROR",
+    "turns": 0,
+    "tokens": 0,
+    "tools": [],
+    "chars": 0,
+    "answer": "",
+    "trace": "135e218e-7cdc-4b8c-a5ce-bf231fcdf744",
+    "approvals": 0
+  }
+]
